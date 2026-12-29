@@ -9,16 +9,19 @@ import type {
  */
 export interface IHttpClient {
   /**
-   * Выполняет HTTP‑запрос с использованием переданной конфигурации.
+   * Выполняет запрос с настроенными перехватчиками.
    *
-   * @param {TRequestConfig} config
-   * Конфигурация HTTP‑запроса, включающая метод, URL, заголовки и тело.
+   * @remarks
+   * Сигнал отмены из конфигурации доступен перехватчикам и транспорту.
    *
-   * @returns {Promise<TResponse>}
-   * Промис с результатом ответа, приведённым к типу `TResponse`.
+   * @typeParam TResponse — Данные ответа после разбора.
    *
-   * @throws
-   * Может выбросить ошибку сети, таймаута или некорректной конфигурации запроса.
+   * @param config — Метод, адрес и параметры запроса, включая необязательный сигнал отмены.
+   *
+   * @returns Данные из ответа после обработки перехватчиками.
+   *
+   * @throws При отмене передаёт причину из `signal.reason`. При неуспешном HTTP-ответе
+   * после разбора тела передаёт нормализованную ошибку, при сбое транспорта или разбора — исходную.
    *
    * @example
    * ```ts
@@ -31,44 +34,47 @@ export interface IHttpClient {
   request<TResponse>(config: TRequestConfig): Promise<TResponse>;
 
   /**
-   * Выполняет HTTP‑запрос с методом GET по указанному URL.
+   * Запрашивает данные ресурса методом GET.
    *
-   * @param {string} url
-   * Адрес ресурса, к которому выполняется GET‑запрос.
+   * @typeParam TResponse — Данные ответа после разбора.
    *
-   * @param {HeadersInit} [headers]
-   * Дополнительные заголовки, которые будут отправлены вместе с запросом.
+   * @param url — Путь относительно базового адреса клиента.
    *
-   * @returns {Promise<Response>}
-   * Промис с результатом ответа, приведённым к типу `TResponse`.
+   * @param headers — Дополнительные заголовки запроса.
    *
-   * @throws
-   * Может выбросить ошибку сети или при некорректном URL.
+   * @param signal — Сигнал отмены владельца запроса.
+   *
+   * @returns Данные из ответа после обработки перехватчиками.
+   *
+   * @throws При отмене передаёт причину из `signal.reason`. При неуспешном HTTP-ответе
+   * после разбора тела передаёт нормализованную ошибку, при сбое транспорта или разбора — исходную.
    *
    * @example
    * ```ts
    * const user = await httpClient.get<{ name: string }>('/api/user');
    * ```
    */
-  get<TResponse>(url: string, headers?: HeadersInit): Promise<TResponse>;
+  get<TResponse>(url: string, headers?: HeadersInit, signal?: AbortSignal): Promise<TResponse>;
 
   /**
-   * Выполняет HTTP‑запрос с методом POST по указанному URL.
+   * Отправляет JSON методом POST.
    *
-   * @param {string} url
-   * Адрес ресурса, к которому выполняется POST‑запрос.
+   * @typeParam TResponse — Данные ответа после разбора.
    *
-   * @param {TPayload} payload
-   * Тело запроса, которое будет отправлено на сервер.
+   * @typeParam TPayload — Данные для отправки на сервер.
    *
-   * @param {HeadersInit} [headers]
-   * Дополнительные заголовки, которые будут отправлены вместе с запросом.
+   * @param url — Путь относительно базового адреса клиента.
    *
-   * @returns {Promise<TResponse>}
-   * Промис с результатом ответа, приведённым к типу `TResponse`.
+   * @param payload — Данные для преобразования в JSON.
    *
-   * @throws
-   * Может выбросить ошибку сети или при некорректном теле запроса.
+   * @param headers — Дополнительные заголовки запроса.
+   *
+   * @param signal — Сигнал отмены владельца запроса.
+   *
+   * @returns Данные из ответа после обработки перехватчиками.
+   *
+   * @throws При отмене передаёт причину из `signal.reason`. При неуспешном HTTP-ответе
+   * после разбора тела передаёт нормализованную ошибку, при сбое транспорта или разбора — исходную.
    *
    * @example
    * ```ts
@@ -82,25 +88,28 @@ export interface IHttpClient {
     url: string,
     payload: TPayload,
     headers?: HeadersInit,
+    signal?: AbortSignal,
   ): Promise<TResponse>;
 
   /**
-   * Выполняет HTTP‑запрос с методом PUT по указанному URL.
+   * Передаёт новое представление ресурса в формате JSON.
    *
-   * @param {string} url
-   * Адрес ресурса, к которому выполняется PUT‑запрос.
+   * @typeParam TResponse — Данные ответа после разбора.
    *
-   * @param {TPayload} payload
-   * Полное новое состояние ресурса, которое будет отправлено на сервер.
+   * @typeParam TPayload — Данные для отправки на сервер.
    *
-   * @param {HeadersInit} [headers]
-   * Дополнительные заголовки, которые будут отправлены вместе с запросом.
+   * @param url — Путь относительно базового адреса клиента.
    *
-   * @returns {Promise<TResponse>}
-   * Промис с результатом ответа, приведённым к типу `TResponse`.
+   * @param payload — Данные для преобразования в JSON.
    *
-   * @throws
-   * Может выбросить ошибку сети или при некорректном теле запроса.
+   * @param headers — Дополнительные заголовки запроса.
+   *
+   * @param signal — Сигнал отмены владельца запроса.
+   *
+   * @returns Данные из ответа после обработки перехватчиками.
+   *
+   * @throws При отмене передаёт причину из `signal.reason`. При неуспешном HTTP-ответе
+   * после разбора тела передаёт нормализованную ошибку, при сбое транспорта или разбора — исходную.
    *
    * @example
    * ```ts
@@ -114,25 +123,28 @@ export interface IHttpClient {
     url: string,
     payload: TPayload,
     headers?: HeadersInit,
+    signal?: AbortSignal,
   ): Promise<TResponse>;
 
   /**
-   * Выполняет HTTP‑запрос с методом PATCH по указанному URL.
+   * Отправляет частичное обновление в формате JSON.
    *
-   * @param {string} url
-   * Адрес ресурса, к которому выполняется PATCH‑запрос.
+   * @typeParam TResponse — Данные ответа после разбора.
    *
-   * @param {TPayload} payload
-   * Частичное обновление ресурса, которое будет отправлено на сервер.
+   * @typeParam TPayload — Данные для отправки на сервер.
    *
-   * @param {HeadersInit} [headers]
-   * Дополнительные заголовки, которые будут отправлены вместе с запросом.
+   * @param url — Путь относительно базового адреса клиента.
    *
-   * @returns {Promise<TResponse>}
-   * Промис с результатом ответа, приведённым к типу `TResponse`.
+   * @param payload — Данные для преобразования в JSON.
    *
-   * @throws
-   * Может выбросить ошибку сети или при некорректном теле запроса.
+   * @param headers — Дополнительные заголовки запроса.
+   *
+   * @param signal — Сигнал отмены владельца запроса.
+   *
+   * @returns Данные из ответа после обработки перехватчиками.
+   *
+   * @throws При отмене передаёт причину из `signal.reason`. При неуспешном HTTP-ответе
+   * после разбора тела передаёт нормализованную ошибку, при сбое транспорта или разбора — исходную.
    *
    * @example
    * ```ts
@@ -146,29 +158,31 @@ export interface IHttpClient {
     url: string,
     payload: TPayload,
     headers?: HeadersInit,
+    signal?: AbortSignal,
   ): Promise<TResponse>;
 
   /**
-   * Выполняет HTTP‑запрос с методом DELETE по указанному URL.
+   * Запрашивает удаление ресурса методом DELETE.
    *
-   * @param {string} url
-   * Адрес ресурса, который будет удалён.
+   * @typeParam TResponse — Данные ответа после разбора.
    *
-   * @param {HeadersInit} [headers]
-   * Дополнительные заголовки, которые будут отправлены вместе с запросом.
+   * @param url — Путь относительно базового адреса клиента.
    *
-   * @returns {Promise<TResponse>}
-   * Промис с результатом ответа, приведённым к типу `TResponse`.
+   * @param headers — Дополнительные заголовки запроса.
    *
-   * @throws
-   * Может выбросить ошибку сети или при некорректном URL.
+   * @param signal — Сигнал отмены владельца запроса.
+   *
+   * @returns Данные из ответа после обработки перехватчиками.
+   *
+   * @throws При отмене передаёт причину из `signal.reason`. При неуспешном HTTP-ответе
+   * после разбора тела передаёт нормализованную ошибку, при сбое транспорта или разбора — исходную.
    *
    * @example
    * ```ts
    * await httpClient.delete<void>('/api/items/1');
    * ```
    */
-  delete<TResponse>(url: string, headers?: HeadersInit): Promise<TResponse>;
+  delete<TResponse>(url: string, headers?: HeadersInit, signal?: AbortSignal): Promise<TResponse>;
 
   /**
    * Регистрирует перехватчик запросов, который будет вызываться перед отправкой каждого запроса.

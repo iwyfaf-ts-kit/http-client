@@ -13,6 +13,13 @@
  */
 export type TRequestConfig = {
   /**
+   * Сигнал владельца запроса для транспорта и перехватчиков.
+   *
+   * @defaultValue Без сигнала запрос выполняется до завершения.
+   */
+  signal?: AbortSignal;
+
+  /**
    * HTTP-метод, используемый для выполнения запроса.
    */
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';

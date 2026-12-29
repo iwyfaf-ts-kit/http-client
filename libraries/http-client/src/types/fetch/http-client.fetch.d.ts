@@ -50,16 +50,19 @@ export declare class HttpClientFetch implements IHttpClient {
   constructor(baseUrl: string);
 
   /**
-   * Выполняет HTTP-запрос с использованием переданной конфигурации.
+   * Выполняет запрос с настроенными перехватчиками.
    *
-   * @param {TRequestConfig} config
-   * Конфигурация запроса, включающая метод, URL, заголовки, тело и дополнительные параметры.
+   * @remarks
+   * Сигнал отмены из конфигурации доступен перехватчикам и транспорту.
    *
-   * @returns {Promise<Response>}
-   * Промис, который разрешается с типизированным ответом сервера.
+   * @typeParam Response — Данные ответа после разбора.
    *
-   * @throws
-   * Может выбрасывать ошибки сети, ошибки парсинга или нормализованные ошибки ответа.
+   * @param config — Метод, адрес и параметры запроса, включая необязательный сигнал отмены.
+   *
+   * @returns Данные из ответа после обработки перехватчиками.
+   *
+   * @throws При отмене передаёт причину из `signal.reason`. При неуспешном HTTP-ответе
+   * после разбора тела передаёт нормализованную ошибку, при сбое транспорта или разбора — исходную.
    *
    * @example
    * const response = await client.request<{ id: number }>({
@@ -70,42 +73,49 @@ export declare class HttpClientFetch implements IHttpClient {
   public request<Response>(config: TRequestConfig): Promise<Response>;
 
   /**
-   * Выполняет HTTP GET-запрос по указанному URL.
+   * Запрашивает данные ресурса методом GET.
    *
-   * @param {string} url
-   * Относительный или абсолютный путь ресурса, к которому выполняется запрос.
+   * @typeParam TResponse — Данные ответа после разбора.
    *
-   * @param {HeadersInit} [headers]
-   * Дополнительные заголовки, которые будут добавлены к запросу.
+   * @param url — Путь относительно базового адреса клиента.
    *
-   * @returns {Promise<TResponse>}
-   * Промис, который разрешается с типизированным телом ответа.
+   * @param headers — Дополнительные заголовки запроса.
    *
-   * @throws
-   * Может выбрасывать ошибки сети, ошибки парсинга или нормализованные ошибки ответа.
+   * @param signal — Сигнал отмены владельца запроса.
+   *
+   * @returns Данные из ответа после обработки перехватчиками.
+   *
+   * @throws При отмене передаёт причину из `signal.reason`. При неуспешном HTTP-ответе
+   * после разбора тела передаёт нормализованную ошибку, при сбое транспорта или разбора — исходную.
    *
    * @example
    * const items = await client.get<{ id: number; name: string }[]>('/items');
    */
-  public get<TResponse>(url: string, headers?: HeadersInit): Promise<TResponse>;
+  public get<TResponse>(
+    url: string,
+    headers?: HeadersInit,
+    signal?: AbortSignal,
+  ): Promise<TResponse>;
 
   /**
-   * Выполняет HTTP POST-запрос с передачей тела запроса.
+   * Отправляет JSON методом POST.
    *
-   * @param {string} url
-   * Относительный или абсолютный путь ресурса, к которому выполняется запрос.
+   * @typeParam TResponse — Данные ответа после разбора.
    *
-   * @param {TPayload} payload
-   * Тело запроса, которое будет отправлено на сервер.
+   * @typeParam TPayload — Данные для отправки на сервер.
    *
-   * @param {HeadersInit} [headers]
-   * Дополнительные заголовки, которые будут добавлены к запросу.
+   * @param url — Путь относительно базового адреса клиента.
    *
-   * @returns {Promise<TResponse>}
-   * Промис, который разрешается с типизированным телом ответа.
+   * @param payload — Данные для преобразования в JSON.
    *
-   * @throws
-   * Может выбрасывать ошибки сети, ошибки парсинга или нормализованные ошибки ответа.
+   * @param headers — Дополнительные заголовки запроса.
+   *
+   * @param signal — Сигнал отмены владельца запроса.
+   *
+   * @returns Данные из ответа после обработки перехватчиками.
+   *
+   * @throws При отмене передаёт причину из `signal.reason`. При неуспешном HTTP-ответе
+   * после разбора тела передаёт нормализованную ошибку, при сбое транспорта или разбора — исходную.
    *
    * @example
    * const created = await client.post<{ id: number }, { name: string }>('/items', { name: 'Item' });
@@ -114,26 +124,35 @@ export declare class HttpClientFetch implements IHttpClient {
     url: string,
     payload: TPayload,
     headers?: HeadersInit,
+    signal?: AbortSignal,
   ): Promise<TResponse>;
 
   /**
-   * Выполняет загрузку файла на сервер (по умолчанию методом POST).
-   * При передаче `onProgress` использует XMLHttpRequest (XHR) для отслеживания прогресса.
+   * Загружает данные с возможностью отслеживать прогресс.
    *
-   * @param {string} url
-   * Адрес для загрузки.
+   * @remarks
+   * При передаче `onProgress` клиент использует XMLHttpRequest и прерывает его при отмене.
    *
-   * @param {TPayload} payload
-   * Тело запроса (обычно `FormData`).
+   * @typeParam TResponse — Данные ответа после разбора.
    *
-   * @param {HeadersInit} [headers]
-   * Дополнительные заголовки.
+   * @typeParam TPayload — Данные для отправки на сервер.
    *
-   * @param {TUploadProgressCallback} [onProgress]
-   * Колбэк с процентом загрузки (0–100).
+   * @param url — Путь относительно базового адреса клиента.
    *
-   * @param {TUploadMethod} [method]
-   * HTTP-метод загрузки: `POST` (по умолчанию), `PUT` или `PATCH`.
+   * @param payload — Тело загрузки, например `FormData`.
+   *
+   * @param headers — Дополнительные заголовки запроса.
+   *
+   * @param onProgress — Обработчик процента отправленных данных.
+   *
+   * @param method — Метод загрузки, по умолчанию POST.
+   *
+   * @param signal — Сигнал отмены владельца запроса.
+   *
+   * @returns Данные из ответа после обработки перехватчиками.
+   *
+   * @throws При отмене передаёт причину из `signal.reason`. При неуспешном HTTP-ответе
+   * после разбора тела передаёт нормализованную ошибку, при сбое транспорта или разбора — исходную.
    *
    * @example
    * ```ts
@@ -149,25 +168,28 @@ export declare class HttpClientFetch implements IHttpClient {
     headers?: HeadersInit,
     onProgress?: TUploadProgressCallback,
     method?: TUploadMethod,
+    signal?: AbortSignal,
   ): Promise<TResponse>;
 
   /**
-   * Выполняет HTTP PUT-запрос с передачей тела запроса.
+   * Передаёт новое представление ресурса в формате JSON.
    *
-   * @param {string} url
-   * Относительный или абсолютный путь ресурса, к которому выполняется запрос.
+   * @typeParam TResponse — Данные ответа после разбора.
    *
-   * @param {TPayload} payload
-   * Тело запроса, содержащее данные для полной замены ресурса.
+   * @typeParam TPayload — Данные для отправки на сервер.
    *
-   * @param {HeadersInit} [headers]
-   * Дополнительные заголовки, которые будут добавлены к запросу.
+   * @param url — Путь относительно базового адреса клиента.
    *
-   * @returns {Promise<TResponse>}
-   * Промис, который разрешается с типизированным телом ответа.
+   * @param payload — Данные для преобразования в JSON.
    *
-   * @throws
-   * Может выбрасывать ошибки сети, ошибки парсинга или нормализованные ошибки ответа.
+   * @param headers — Дополнительные заголовки запроса.
+   *
+   * @param signal — Сигнал отмены владельца запроса.
+   *
+   * @returns Данные из ответа после обработки перехватчиками.
+   *
+   * @throws При отмене передаёт причину из `signal.reason`. При неуспешном HTTP-ответе
+   * после разбора тела передаёт нормализованную ошибку, при сбое транспорта или разбора — исходную.
    *
    * @example
    * const updated = await client.put<{ id: number }, { name: string }>('/items/1', { name: 'New' });
@@ -176,25 +198,28 @@ export declare class HttpClientFetch implements IHttpClient {
     url: string,
     payload: TPayload,
     headers?: HeadersInit,
+    signal?: AbortSignal,
   ): Promise<TResponse>;
 
   /**
-   * Выполняет HTTP PATCH-запрос с частичным обновлением ресурса.
+   * Отправляет частичное обновление в формате JSON.
    *
-   * @param {string} url
-   * Относительный или абсолютный путь ресурса, к которому выполняется запрос.
+   * @typeParam TResponse — Данные ответа после разбора.
    *
-   * @param {TPayload} payload
-   * Тело запроса, содержащее данные для частичного обновления ресурса.
+   * @typeParam TPayload — Данные для отправки на сервер.
    *
-   * @param {HeadersInit} [headers]
-   * Дополнительные заголовки, которые будут добавлены к запросу.
+   * @param url — Путь относительно базового адреса клиента.
    *
-   * @returns {Promise<TResponse>}
-   * Промис, который разрешается с типизированным телом ответа.
+   * @param payload — Данные для преобразования в JSON.
    *
-   * @throws
-   * Может выбрасывать ошибки сети, ошибки парсинга или нормализованные ошибки ответа.
+   * @param headers — Дополнительные заголовки запроса.
+   *
+   * @param signal — Сигнал отмены владельца запроса.
+   *
+   * @returns Данные из ответа после обработки перехватчиками.
+   *
+   * @throws При отмене передаёт причину из `signal.reason`. При неуспешном HTTP-ответе
+   * после разбора тела передаёт нормализованную ошибку, при сбое транспорта или разбора — исходную.
    *
    * @example
    * const patched = await client.patch<{ id: number }, { name?: string }>('/items/1', { name: 'Patch' });
@@ -203,27 +228,33 @@ export declare class HttpClientFetch implements IHttpClient {
     url: string,
     payload: TPayload,
     headers?: HeadersInit,
+    signal?: AbortSignal,
   ): Promise<TResponse>;
 
   /**
-   * Выполняет HTTP DELETE-запрос по указанному URL.
+   * Запрашивает удаление ресурса методом DELETE.
    *
-   * @param {string} url
-   * Относительный или абсолютный путь ресурса, который необходимо удалить.
+   * @typeParam TResponse — Данные ответа после разбора.
    *
-   * @param {HeadersInit} [headers]
-   * Дополнительные заголовки, которые будут добавлены к запросу.
+   * @param url — Путь относительно базового адреса клиента.
    *
-   * @returns {Promise<TResponse>}
-   * Промис, который разрешается с типизированным телом ответа, если сервер его возвращает.
+   * @param headers — Дополнительные заголовки запроса.
    *
-   * @throws
-   * Может выбрасывать ошибки сети, ошибки парсинга или нормализованные ошибки ответа.
+   * @param signal — Сигнал отмены владельца запроса.
+   *
+   * @returns Данные из ответа после обработки перехватчиками.
+   *
+   * @throws При отмене передаёт причину из `signal.reason`. При неуспешном HTTP-ответе
+   * после разбора тела передаёт нормализованную ошибку, при сбое транспорта или разбора — исходную.
    *
    * @example
    * await client.delete<void>('/items/1');
    */
-  public delete<TResponse>(url: string, headers?: HeadersInit): Promise<TResponse>;
+  public delete<TResponse>(
+    url: string,
+    headers?: HeadersInit,
+    signal?: AbortSignal,
+  ): Promise<TResponse>;
 
   /**
    * Добавляет интерсептор для предварительной обработки конфигурации запроса.

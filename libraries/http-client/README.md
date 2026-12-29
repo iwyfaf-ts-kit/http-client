@@ -14,7 +14,8 @@
   * [Быстрый старт](#быстрый-старт)
   * [API](#api)
     * [Создание клиента](#создание-клиента)
-    * [`get`](#get)
+    * [Отмена запроса](#отмена-запроса)
+  * [`get`](#get)
     * [`post`](#post)
     * [`upload`](#upload)
     * [`put`](#put)
@@ -83,6 +84,29 @@ import { HttpClientFetch } from '@iwyfaf-ts-kit/http-client';
 
 const httpClient = new HttpClientFetch('https://api.example.com');
 ```
+
+### Отмена запроса
+
+В `request` передайте `signal` в конфигурации. В `get` и `delete` это третий аргумент,
+в `post`, `put` и `patch` — четвёртый. В `upload` сигнал идёт после метода загрузки,
+в том числе при передаче обработчика прогресса.
+
+```typescript
+const owner = new AbortController();
+const items = httpClient.get('/items', undefined, owner.signal);
+owner.abort();
+try {
+  await items;
+} catch (error) {
+  if (error !== owner.signal.reason) {
+    throw error;
+  }
+}
+```
+
+Уже отменённый запрос не отправляется. Перехватчик, который самостоятельно
+повторяет запрос, должен проверить `config.signal` и передать его транспорту.
+Отмена не гарантирует откат операции на сервере.
 
 ### `get`
 
