@@ -1,6 +1,18 @@
 # Changelog
 
 
+## v1.5.0
+
+[compare changes](https://github.com/iwyfaf-ts-kit/http-client/compare/v1.4.1...v1.5.0)
+
+### 🚀 Enhancements
+
+- Support AbortSignal in the HTTP client ([e478294](https://github.com/iwyfaf-ts-kit/http-client/commit/e478294))
+
+### ❤️ Contributors
+
+- Iwatchyoufromafar <skip1209@yahoo.com>
+
 ## v1.4.1
 
 [compare changes](https://github.com/iwyfaf-ts-kit/http-client/compare/v1.4.0...v1.4.1)
